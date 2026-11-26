@@ -1,7 +1,7 @@
 // Krishna Divinity - Course Registration & Direct Checkout Controller
 // Connects directly to Google Apps Script and Razorpay (100% serverless, zero external credits)
 
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzA5GyE3s-HK_ldFupRddNYzQNgrboYb4L_EVBwN-c1KB6yMoMGblVyCF2k221aWv2-Hg/exec';
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxYW7SdRQx28bIUgyTxWcD57ti-OvcunMmNW_X75XaPoG1Ukx3_wrE0wPCrl_iXNDO_7w/exec';
 const REGISTRATION_SECRET = 'Kd_RegSecret_2026_9x8f7a6b5c4d3e2f1';
 const RAZORPAY_KEY_ID = 'rzp_live_TqtLjeTj9XYzsx';
 
@@ -20,7 +20,7 @@ const descriptions = {
   'ai-lifetime': ['Practical AI Course — ₹1,080 (Lifetime Access)', 'Complete 10-module AI course with lifetime access, PDF cheatsheets, and all future updates.'],
   // Legacy plan compatibility
   'gita-complete': ['Bhagavad Gita Foundation Course — ₹108 (Lifetime Access)', 'Complete course access with lifetime validity.'],
-  'ai-live': ['Practical AI Course — ₹110 (3 Months Access)', '10 live modules with 3 months access.'],
+  'ai-live': ['Practical AI Course — ₹110 (3 Months Access)', '10 practical modules, live Zoom classes, class recordings, and PDF notes with 3 months access.'],
   'ai-complete': ['Practical AI Course — ₹1,080 (Lifetime Access)', '10 live modules with lifetime access.']
 };
 

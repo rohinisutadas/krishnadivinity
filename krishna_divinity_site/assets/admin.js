@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzA5GyE3s-HK_ldFupRddNYzQNgrboYb4L_EVBwN-c1KB6yMoMGblVyCF2k221aWv2-Hg/exec';
+  const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxYW7SdRQx28bIUgyTxWcD57ti-OvcunMmNW_X75XaPoG1Ukx3_wrE0wPCrl_iXNDO_7w/exec';
   const REGISTRATION_SECRET = 'Kd_RegSecret_2026_9x8f7a6b5c4d3e2f1';
 
   // Accepted PINs: default or secret
@@ -256,6 +256,72 @@
     document.getElementById('amount-paid').value = 108;
     document.getElementById('student-name').focus();
   });
+
+  // 3. Test Confirmation Email Sender
+  const testEmailInput = document.getElementById('test-email-input');
+  const testNameInput = document.getElementById('test-email-name');
+  const testGitaBtn = document.getElementById('send-test-gita-btn');
+  const testAiBtn = document.getElementById('send-test-ai-btn');
+  const testBothBtn = document.getElementById('send-test-both-btn');
+  const testEmailStatus = document.getElementById('test-email-status');
+
+  async function triggerTestEmail(course) {
+    const email = (testEmailInput.value || '').trim();
+    const name = (testNameInput.value || '').trim() || 'Rohini Suta Dasa';
+    if (!email || !email.includes('@')) {
+      testEmailStatus.style.display = 'block';
+      testEmailStatus.style.color = '#dc2626';
+      testEmailStatus.textContent = 'Please enter a valid email address.';
+      return false;
+    }
+
+    const res = await fetch(GOOGLE_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        secret: REGISTRATION_SECRET,
+        action: 'sendTestConfirmationEmail',
+        email: email,
+        course: course,
+        plan: course === 'gita' ? 'gita-lifetime' : 'ai-3m',
+        name: name
+      }),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20000)
+    });
+
+    const data = await res.json();
+    if (!data.ok || !data.sent) {
+      throw new Error(data.error || 'Apps Script returned ok:false. Please deploy the latest adapter.gs in Google Apps Script.');
+    }
+    return true;
+  }
+
+  async function handleTestEmailClick(courses) {
+    [testGitaBtn, testAiBtn, testBothBtn].forEach(b => b.disabled = true);
+    testEmailStatus.style.display = 'block';
+    testEmailStatus.style.color = '#475569';
+    testEmailStatus.textContent = `Sending ${courses.map(c => c.toUpperCase()).join(' & ')} test email(s) to ${testEmailInput.value.trim()}…`;
+
+    try {
+      for (const c of courses) {
+        await triggerTestEmail(c);
+      }
+      testEmailStatus.style.color = '#15803d';
+      testEmailStatus.textContent = `✅ Sent ${courses.map(c => c.toUpperCase()).join(' & ')} test confirmation email(s) to ${testEmailInput.value.trim()}!`;
+    } catch (err) {
+      testEmailStatus.style.color = '#dc2626';
+      testEmailStatus.textContent = `❌ Failed: ${err.message}`;
+    } finally {
+      [testGitaBtn, testAiBtn, testBothBtn].forEach(b => b.disabled = false);
+    }
+  }
+
+  if (testGitaBtn && testAiBtn && testBothBtn) {
+    testGitaBtn.addEventListener('click', () => handleTestEmailClick(['gita']));
+    testAiBtn.addEventListener('click', () => handleTestEmailClick(['ai']));
+    testBothBtn.addEventListener('click', () => handleTestEmailClick(['gita', 'ai']));
+  }
 
   // Init auth check
   checkAuth();

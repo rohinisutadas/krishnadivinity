@@ -199,6 +199,34 @@
 
         </div>
 
+        <!-- Test Confirmation Email Card -->
+        <div class="admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:14px;margin-bottom:18px;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 style="margin:0 0 4px;font-size:20px;color:#0f172a;">📧 Send Test Confirmation Email</h2>
+              <p class="note" style="margin:0;">Verify enrollment confirmation emails (portal link, Telegram group invite, and batch details) for Gita and AI courses.</p>
+            </div>
+          </div>
+
+          <div class="form-grid" style="align-items:end;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="test-email-input">Recipient Email Address</label>
+              <input type="email" id="test-email-input" value="rohinisutadas@gmail.com" placeholder="rohinisutadas@gmail.com">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="test-email-name">Recipient Name</label>
+              <input type="text" id="test-email-name" value="Rohini Suta Dasa" placeholder="Test Student">
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+            <button type="button" id="send-test-gita-btn" class="btn-admin" style="background:#b45309;">🕉️ Send Gita Test Email</button>
+            <button type="button" id="send-test-ai-btn" class="btn-admin" style="background:#1d4ed8;">🤖 Send AI Test Email</button>
+            <button type="button" id="send-test-both-btn" class="btn-admin" style="background:#15803d;">📨 Send Both (Gita &amp; AI)</button>
+          </div>
+          <p id="test-email-status" class="note" style="display:none;margin-top:12px;font-weight:600;"></p>
+        </div>
+
         <!-- Instructions Card -->
         <div class="admin-card">
           <h3 style="margin:0 0 10px;font-size:16px;color:#0f172a;">💡 How Student Access Works:</h3>

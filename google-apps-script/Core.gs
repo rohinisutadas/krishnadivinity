@@ -13,7 +13,7 @@ const PLANS = {
   'ai-lifetime': {course:'ai', name:'Practical AI Course (Lifetime)', price:1080, validity:'lifetime', validityDays:0, validityLabel:'Lifetime Access'},
   // Backwards compatibility for earlier links
   'gita-complete': {course:'gita', name:'Bhagavad Gita Foundation Course', price:108, validity:'lifetime', validityDays:0, validityLabel:'Lifetime Access'},
-  'ai-live': {course:'ai', name:'AI Live Classes (3 Months)', price:110, validity:'3_months', validityDays:90, validityLabel:'3 Months Access'},
+  'ai-live': {course:'ai', name:'Practical AI Course (3 Months Live + Recordings)', price:110, validity:'3_months', validityDays:90, validityLabel:'3 Months Access'},
   'ai-complete': {course:'ai', name:'AI Live + Recorded Course (Lifetime)', price:1080, validity:'lifetime', validityDays:0, validityLabel:'Lifetime Access'}
 };
 function validate(input, now = new Date()) {
@@ -39,11 +39,28 @@ function validate(input, now = new Date()) {
   return {data,errors};
 }
 function selectBatch(batches, registrations, course, now) {
-  return batches.filter(b => {
+  const openBatches = batches.filter(b => b.batch_id && b.course === course && b.status === 'open');
+  
+  // 1. First priority: Earliest upcoming future batch with remaining capacity
+  const future = openBatches.filter(b => {
     const capacity = Number(b.capacity);
-    const occupied = registrations.filter(r=>r.batch_id===b.batch_id && !['cancelled','refunded'].includes(r.status)).length;
-    return b.batch_id && b.course===course && b.status==='open' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(b.start_at) && Date.parse(b.start_at)>now.getTime() && Number.isInteger(capacity) && capacity>occupied;
-  }).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at) || a.batch_id.localeCompare(b.batch_id))[0];
+    const occupied = registrations.filter(r => r.batch_id === b.batch_id && !['cancelled', 'refunded'].includes(r.status)).length;
+    return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/.test(b.start_at) &&
+      Date.parse(b.start_at) > now.getTime() &&
+      Number.isInteger(capacity) &&
+      capacity > occupied;
+  }).sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at) || a.batch_id.localeCompare(b.batch_id));
+
+  if (future.length > 0) return future[0];
+
+  // 2. Evergreen Rolling Fallback: If ongoing cyclical batch, allow rolling admission (never waitlist open batches!)
+  const evergreen = openBatches.filter(b => {
+    const capacity = Number(b.capacity);
+    const occupied = registrations.filter(r => r.batch_id === b.batch_id && !['cancelled', 'refunded'].includes(r.status)).length;
+    return !Number.isInteger(capacity) || capacity > occupied;
+  });
+
+  return evergreen[0];
 }
 function registrationMutation(data, db, now, id) {
   const plan = PLANS[data.plan];
@@ -80,7 +97,17 @@ function paymentMutation(data, db, now, id) {
   const reg = db.Registrations.find(r => r.registration_id === data.registration_id);
   if (!reg) throw new Error('registration_not_found');
   const existing = db.Payments.find(p => p.provider_payment_id === data.provider_payment_id);
-  if (existing) return { rows: [], confirmed: true, paymentReference: existing.payment_reference };
+  if (existing) {
+    reg.status = 'confirmed';
+    reg.whatsapp_status = 'active';
+    reg.recordings_access = 'active';
+    return {
+      rows: [],
+      confirmed: true,
+      paymentReference: existing.payment_reference,
+      updateRegistration: { registration_id: reg.registration_id, status: 'confirmed', whatsapp_status: 'active', recordings_access: 'active' }
+    };
+  }
   const paymentRef = 'PAY-' + id();
   const paymentRecord = {
     payment_reference: paymentRef,
@@ -95,10 +122,11 @@ function paymentMutation(data, db, now, id) {
     refunded_at: ''
   };
   reg.status = 'confirmed';
-  reg.recordings_access = 'active'; // Every student who pays gets active recordings access!
+  reg.whatsapp_status = 'active';
+  reg.recordings_access = 'active'; // Every student who pays gets active status!
   return {
     rows: [{ sheet: 'Payments', record: paymentRecord }],
-    updateRegistration: { registration_id: reg.registration_id, status: 'confirmed', recordings_access: reg.recordings_access },
+    updateRegistration: { registration_id: reg.registration_id, status: 'confirmed', whatsapp_status: reg.whatsapp_status, recordings_access: reg.recordings_access },
     confirmed: true,
     paymentReference: paymentRef
   };
